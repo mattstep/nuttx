@@ -120,4 +120,5 @@ config BL602_BLE_CONTROLLER
 	depends on !DISABLE_MQUEUE
 	depends on SCHED_WORKQUEUE
 	depends on BL602_WIRELESS
+	select DRIVERS_BLUETOOTH
 endmenu

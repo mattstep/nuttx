@@ -311,7 +311,7 @@ static struct bthci_s *bthci_alloc(void)
 
 int bthci_register(void)
 {
-  int ret;
+  int ret = -ENOSYS;
 
   hci_dev = bthci_alloc();
   if (hci_dev == NULL)
