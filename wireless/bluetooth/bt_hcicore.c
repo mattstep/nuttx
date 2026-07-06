@@ -2077,6 +2077,7 @@ int bt_start_advertising(uint8_t type, FAR const struct bt_eir_s *ad,
   FAR struct bt_hci_cp_le_set_adv_data_s *set_data;
   FAR struct bt_hci_cp_le_set_adv_data_s *scan_rsp;
   FAR struct bt_hci_cp_le_set_adv_parameters_s *set_param;
+  int ret;
   int i;
 
   if (ad == NULL)
@@ -2108,7 +2109,12 @@ int bt_start_advertising(uint8_t type, FAR const struct bt_eir_s *ad,
       set_data->len += ad[i].len + 1;
     }
 
-  bt_hci_cmd_send(BT_HCI_OP_LE_SET_ADV_DATA, buf);
+  ret = bt_hci_cmd_send_sync(BT_HCI_OP_LE_SET_ADV_DATA, buf, NULL);
+  if (ret < 0)
+    {
+      wlerr("ERROR:  LE set advertising data failed: %d\n", ret);
+      return ret;
+    }
 
 send_scan_rsp:
   if (sd == NULL)
@@ -2141,7 +2147,12 @@ send_scan_rsp:
       scan_rsp->len += sd[i].len + 1;
     }
 
-  bt_hci_cmd_send(BT_HCI_OP_LE_SET_SCAN_RSP_DATA, buf);
+  ret = bt_hci_cmd_send_sync(BT_HCI_OP_LE_SET_SCAN_RSP_DATA, buf, NULL);
+  if (ret < 0)
+    {
+      wlerr("ERROR:  LE set scan response data failed: %d\n", ret);
+      return ret;
+    }
 
 send_set_param:
   buf = bt_hci_cmd_create(BT_HCI_OP_LE_SET_ADV_PARAMETERS,
@@ -2160,7 +2171,12 @@ send_set_param:
   set_param->type         = type;
   set_param->channel_map  = 0x07;
 
-  bt_hci_cmd_send(BT_HCI_OP_LE_SET_ADV_PARAMETERS, buf);
+  ret = bt_hci_cmd_send_sync(BT_HCI_OP_LE_SET_ADV_PARAMETERS, buf, NULL);
+  if (ret < 0)
+    {
+      wlerr("ERROR:  LE set advertising parameters failed: %d\n", ret);
+      return ret;
+    }
 
   buf = bt_hci_cmd_create(BT_HCI_OP_LE_SET_ADV_ENABLE, 1);
   if (buf == NULL)
