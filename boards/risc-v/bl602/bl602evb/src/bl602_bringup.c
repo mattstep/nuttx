@@ -522,7 +522,18 @@ int bl602_bringup(void)
 #endif /* CONFIG_BL602_SPIFLASH */
 
 #ifdef CONFIG_BL602_WIRELESS
+#ifdef CONFIG_BL602_BLE_CONTROLLER
   bl602_set_em_sel(BL602_GLB_EM_8KB);
+#else
+  /* The linker script only reserves the 8KB exchange-memory hole when
+   * the BLE controller is linked (__EM_SIZE = ble ? 8K : 0K); without
+   * BLE that SRAM belongs to the wifi heap, and carving it out here
+   * corrupts live allocations (observed as a reset loop on BL602
+   * hardware the moment wifi bringup runs).
+   */
+
+  bl602_set_em_sel(BL602_GLB_EM_0KB);
+#endif
 
   bl602_net_initialize();
 #endif
