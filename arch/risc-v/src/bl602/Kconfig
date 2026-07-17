@@ -63,6 +63,22 @@ config BL602_SPI_DMA
 	---help---
 		Select to enable DMA SPI transfers
 
+config BL602_XTAL_CAPCODE
+	int "Crystal load-capacitor trim (capcode), -1 leaves it untouched"
+	default 50
+	range -1 63
+	---help---
+		Programs XTAL_CFG.capcode_in/out (AON block) during board
+		bring-up, before either radio initializes. Modules without
+		factory RF calibration in efuse (most bare BL602 modules)
+		power on with capcode 0 - minimum load capacitance - leaving
+		the 40 MHz reference tens of ppm fast and every RF channel
+		synthesized off-frequency: wifi scans find nothing and BLE
+		transmits undecodably, with no error anywhere. The vendor SDK
+		always programs this trim (~50 for the standard crystal);
+		set -1 for boards whose bootloader or efuse calibration
+		already handles it.
+
 config BL602_RTC
 	bool "RTC"
 

@@ -46,6 +46,9 @@
 #include <bl602_pwm_lowerhalf.h>
 #include <bl602_wdt_lowerhalf.h>
 #include <bl602_glb.h>
+#include <hardware/bl602_aon.h>
+
+#include "riscv_internal.h"
 #include <bl602_gpio.h>
 #include <bl602_i2c.h>
 #include <bl602_spi.h>
@@ -373,6 +376,23 @@ int bl602_bringup(void)
   struct spi_dev_s *spi_bus;
 #endif
   int ret = OK;
+
+#if defined(CONFIG_BL602_XTAL_CAPCODE) && CONFIG_BL602_XTAL_CAPCODE >= 0
+  /* Program the crystal load-capacitor trim before either radio
+   * initializes: the wifi blob's RF calibration derives its channel
+   * synthesis from the reference as-is, and the BLE controller bakes
+   * it in at bthci_register time. Without factory efuse calibration
+   * the power-on capcode is 0 and RF is silently off-frequency.
+   */
+
+  modifyreg32(BL602_XTAL_CFG,
+              XTAL_CFG_XTAL_CAPCODE_IN_AON_MASK |
+              XTAL_CFG_XTAL_CAPCODE_OUT_AON_MASK,
+              ((uint32_t)CONFIG_BL602_XTAL_CAPCODE <<
+               XTAL_CFG_XTAL_CAPCODE_IN_AON_SHIFT) |
+              ((uint32_t)CONFIG_BL602_XTAL_CAPCODE <<
+               XTAL_CFG_XTAL_CAPCODE_OUT_AON_SHIFT));
+#endif
 
 #ifdef CONFIG_FS_PROCFS
   /* Mount the procfs file system */
