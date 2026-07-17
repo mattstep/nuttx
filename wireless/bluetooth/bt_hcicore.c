@@ -1417,32 +1417,44 @@ static int hci_initialize(void)
                               g_btdev.btdev->head_reserve);
   hbs->acl_pkts = BT_HOST2LE16(CONFIG_BLUETOOTH_BUFFER_PREALLOC);
 
-  ret = bt_hci_cmd_send(BT_HCI_OP_HOST_BUFFER_SIZE, buf);
+  /* Host Buffer Size must be status-checked: controllers may reject
+   * our buffer shape (e.g. the BL602 RivieraWaves answers status 0x11,
+   * Unsupported Feature or Parameter Value). Enabling controller-to-
+   * host flow control after a rejected buffer grant leaves the
+   * controller believing the host owns ZERO ACL buffers: received ACL
+   * data is never delivered, the controller's RX descriptors are
+   * consumed and never freed, and every connection dies at
+   * supervision timeout about a second in.
+   */
+
+  ret = bt_hci_cmd_send_sync(BT_HCI_OP_HOST_BUFFER_SIZE, buf, NULL);
   if (ret < 0)
     {
-      wlerr("ERROR:  bt_hci_cmd_send failed: %d\n", ret);
-      return ret;
+      wlerr("ERROR:  Host Buffer Size rejected: %d; "
+            "leaving controller-to-host flow control disabled\n", ret);
     }
-
-  buf = bt_hci_cmd_create(BT_HCI_OP_SET_CTL_TO_HOST_FLOW, 1);
-  if (buf == NULL)
+  else
     {
-      wlerr("ERROR:  Failed to create buffer\n");
-      return -ENOBUFS;
-    }
+      buf = bt_hci_cmd_create(BT_HCI_OP_SET_CTL_TO_HOST_FLOW, 1);
+      if (buf == NULL)
+        {
+          wlerr("ERROR:  Failed to create buffer\n");
+          return -ENOBUFS;
+        }
 
-  enable  = bt_buf_extend(buf, sizeof(*enable));
+      enable  = bt_buf_extend(buf, sizeof(*enable));
 #ifdef CONFIG_BLUETOOTH_CNTRL_HOST_FLOW_DISABLE
-  *enable = 0;
+      *enable = 0;
 #else
-  *enable = 1;
+      *enable = 1;
 #endif
 
-  ret = bt_hci_cmd_send_sync(BT_HCI_OP_SET_CTL_TO_HOST_FLOW, buf, NULL);
-  if (ret < 0)
-    {
-      wlerr("ERROR:  bt_hci_cmd_send_sync failed: %d\n", ret);
-      return ret;
+      ret = bt_hci_cmd_send_sync(BT_HCI_OP_SET_CTL_TO_HOST_FLOW, buf, NULL);
+      if (ret < 0)
+        {
+          wlerr("ERROR:  bt_hci_cmd_send_sync failed: %d\n", ret);
+          return ret;
+        }
     }
 
   if (lmp_bredr_capable(g_btdev))
