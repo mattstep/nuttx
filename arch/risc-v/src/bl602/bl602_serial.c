@@ -148,6 +148,8 @@ static void bl602_txint(struct uart_dev_s *dev, bool enable);
 static bool bl602_txready(struct uart_dev_s *dev);
 static bool bl602_txempty(struct uart_dev_s *dev);
 
+#define BL602_UART_TX_FIFO_DEPTH 32
+
 /****************************************************************************
  * Private Data
  ****************************************************************************/
@@ -805,8 +807,17 @@ static bool bl602_txempty(struct uart_dev_s *dev)
   struct bl602_uart_s *priv = (struct bl602_uart_s *)dev->priv;
   uint8_t uart_idx          = priv->config.idx;
 
+  /* tx_cnt counts AVAILABLE TX FIFO space (see bl602_txready), so
+   * "empty" is all 32 entries available - comparing against zero
+   * tested for a FULL FIFO, which an idle port never satisfies, so
+   * every tcdrain() burned its whole 10 s timeout. Also require the
+   * TX shifter to have finished the final byte.
+   */
+
   return (getreg32(BL602_UART_FIFO_CONFIG_1(uart_idx)) & \
-          UART_FIFO_CONFIG_1_TX_CNT_MASK) == 0;
+          UART_FIFO_CONFIG_1_TX_CNT_MASK) == BL602_UART_TX_FIFO_DEPTH &&
+         (getreg32(BL602_UART_STATUS(uart_idx)) & \
+          UART_STATUS_STS_UTX_BUS_BUSY) == 0;
 }
 
 /****************************************************************************
