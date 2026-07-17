@@ -462,7 +462,17 @@ void bt_buf_release(FAR struct bt_buf_s *buf)
 
   wlinfo("Buffer freed: %p\n", buf);
 
-#ifdef CONFIG_WIRELESS_BLUETOOTH_HOST
+/* Host Number Of Completed Packets is only valid while controller-
+ * to-host flow control is enabled (Core v5.x, Vol 4 Part E 7.3.40:
+ * the command "shall only be used when flow control is enabled").
+ * Some controllers reject each spurious report (the BL602
+ * RivieraWaves answers status 0x07) and degrade cumulatively - after
+ * a dozen rejects every subsequent command, including LE Set
+ * Advertising Data, fails 0x07 until reboot.
+ */
+
+#if defined(CONFIG_WIRELESS_BLUETOOTH_HOST) && \
+    !defined(CONFIG_BLUETOOTH_CNTRL_HOST_FLOW_DISABLE)
   if (type == BT_ACL_IN)
     {
       FAR struct bt_hci_cp_host_num_completed_packets_s *cp;
