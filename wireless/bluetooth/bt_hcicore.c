@@ -668,15 +668,19 @@ static void hci_disconn_complete(FAR struct bt_buf_s *buf)
 
   bt_conn_release(conn);
 
-  if (g_btdev.adv_enable)
-    {
-      buf = bt_hci_cmd_create(BT_HCI_OP_LE_SET_ADV_ENABLE, 1);
-      if (buf)
-        {
-          memcpy(bt_buf_extend(buf, 1), &g_btdev.adv_enable, 1);
-          bt_hci_cmd_send(BT_HCI_OP_LE_SET_ADV_ENABLE, buf);
-        }
-    }
+  /* No automatic bare re-advertise here. A peripheral connection
+   * consumes the advertising instance, and controllers can require
+   * the full parameters+data+enable sequence again - a bare enable
+   * this early in disconnect cleanup gets rejected (the BL602
+   * RivieraWaves answers status 0x07), so the "re-advertise" never
+   * actually happened while the fire-and-forget send hid the
+   * failure. Worse, that controller returns the rejection with
+   * ncmd=0: the HCI tx thread then waits on the command credit
+   * forever and every later command times out - the whole interface
+   * is dead until reboot. Applications restart advertising from
+   * their bt_conn_cb disconnected callback with the full
+   * bt_start_advertising sequence, which controllers accept.
+   */
 }
 
 static void le_conn_complete(FAR struct bt_buf_s *buf)
