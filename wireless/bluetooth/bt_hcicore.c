@@ -266,6 +266,16 @@ static void hci_acl(FAR struct bt_buf_s *buf)
     }
 
   bt_conn_receive(conn, buf, flags);
+
+  /* Drop the reference bt_conn_lookup_handle() took. Without this
+   * every received ACL packet leaks one ref: on disconnect the
+   * refcount never reaches zero, the conn slot is never reclaimed,
+   * and with BLUETOOTH_MAX_CONN=1 the second connection of a boot
+   * gets no conn object at all (Zephyr's ancestor code unrefs after
+   * the receive; the release was lost in the port).
+   */
+
+  bt_conn_release(conn);
 }
 
 /* HCI event processing */
