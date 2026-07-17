@@ -57,6 +57,6 @@
 #define BL602_DMA_BASE        0x4000c000  /* dma */
 #define BL602_PDS_BASE        0x4000e000  /* pds */
 #define BL602_HBN_BASE        0x4000f000  /* hbn */
-#define BL602_AON_BASE        0x4000f800  /* aon */
+#define BL602_AON_BASE        0x4000f000  /* aon */
 
 #endif /* __ARCH_RISCV_SRC_BL602_HARDWARE_BL602_MEMORYMAP_H */
